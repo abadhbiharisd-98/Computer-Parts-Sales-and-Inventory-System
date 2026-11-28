@@ -1,0 +1,27 @@
+# Enable URL Rewriting
+RewriteEngine On
+RewriteBase /
+
+# Prevent directory browsing
+Options -Indexes +FollowSymLinks
+
+# Canonical HTTPS behind Render reverse proxy
+RewriteCond %{HTTP:X-Forwarded-Proto} =http
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Smart port-stripping trailing slash rules
+# Strips internal port numbers (e.g. :10000) if redirecting directory paths
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_URI} !(/$)
+RewriteCond %{HTTP_HOST} ^([^:]+)
+RewriteRule ^(.*)$ https://%1/$1/ [R=301,L]
+
+# Direct routing for root if not matched
+DirectoryIndex index.php index.html
+
+# Security headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set X-Frame-Options "SAMEORIGIN"
+</IfModule>

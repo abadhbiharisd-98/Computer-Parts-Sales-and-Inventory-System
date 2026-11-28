@@ -1,0 +1,6 @@
+.git
+.gitignore
+*.original
+node_modules
+.vscode
+.idea
