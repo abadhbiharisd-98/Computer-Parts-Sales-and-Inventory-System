@@ -1,14 +1,15 @@
 FROM php:8.2-apache
 
-# Install required system packages and libraries
+# Install required system packages, MariaDB server & client for standalone/fallback database support
 RUN apt-get update && apt-get install -y \
+    mariadb-server \
+    mariadb-client \
     libpng-dev \
     libjpeg-dev \
     libfreetype6-dev \
     libzip-dev \
     zip \
     unzip \
-    default-mysql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Configure and install PHP extensions
@@ -32,5 +33,5 @@ RUN chown -R www-data:www-data /var/www/html \
 # Render dynamically binds port (defaults to 10000)
 EXPOSE 10000
 
-# Run Apache initialization script
+# Run Apache & database initialization script
 CMD ["/var/www/html/start.sh"]
