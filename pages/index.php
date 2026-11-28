@@ -16,14 +16,14 @@ if (!$check_tables || mysqli_num_rows($check_tables) === 0) {
 }
 
 $user_id = isset($_SESSION['MEMBER_ID']) ? (int)$_SESSION['MEMBER_ID'] : 0;
-$query = 'SELECT ID, t.TYPE
+$query = 'SELECT u.ID, t.TYPE
           FROM users u
-          JOIN type t ON t.TYPE_ID=u.TYPE_ID WHERE ID = ' . $user_id;
+          LEFT JOIN type t ON t.TYPE_ID=u.TYPE_ID WHERE u.ID = ' . $user_id;
 $result = @mysqli_query($db, $query);
 
 if ($result && $result instanceof mysqli_result) {
     while ($row = mysqli_fetch_assoc($result)) {
-        $Aa = $row['TYPE'];
+        $Aa = $row['TYPE'] ?? '';
         if ($Aa === 'User') {
 ?>
             <script type="text/javascript">

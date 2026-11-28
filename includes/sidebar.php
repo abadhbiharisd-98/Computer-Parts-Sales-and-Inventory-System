@@ -1,5 +1,5 @@
 <?php
-  require('session.php');
+  require_once('session.php');
   confirm_logged_in();
 ?>
 <!DOCTYPE html>
@@ -134,4 +134,4 @@
 
     </ul>
     <!-- End of Sidebar -->
-    <?php include_once 'topbar.php'; ?>
+    <?php include_once __DIR__ . '/topbar.php'; ?>

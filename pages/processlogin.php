@@ -1,6 +1,6 @@
 <?php
-require('../includes/connection.php');
 require('session.php');
+require('../includes/connection.php');
 
 if (isset($_POST['btnlogin'])) {
     $users = trim($_POST['user'] ?? '');
@@ -88,23 +88,30 @@ if (isset($_POST['btnlogin'])) {
         $_SESSION['CITY'] = $found_user['CITY'];
         $_SESSION['TYPE'] = $found_user['TYPE'];
 
-        if ($found_user['TYPE'] === 'Admin') {
-?>
-            <script type="text/javascript">
-                alert("<?php echo htmlspecialchars($found_user['FIRST_NAME']); ?> Welcome!");
-                window.location.href = "index.php";
-            </script>
-<?php
-            exit;
-        } else {
-?>
-            <script type="text/javascript">
-                alert("<?php echo htmlspecialchars($found_user['FIRST_NAME']); ?> Welcome!");
-                window.location.href = "pos.php";
-            </script>
-<?php
+        // Explicitly write and close session so it persists before redirect
+        session_write_close();
+
+        $target = ($found_user['TYPE'] === 'Admin') ? 'index.php' : 'pos.php';
+
+        if (!headers_sent()) {
+            header("Location: " . $target);
             exit;
         }
+?>
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta http-equiv="refresh" content="0;url=<?php echo htmlspecialchars($target); ?>">
+            <script type="text/javascript">
+                window.location.href = "<?php echo $target; ?>";
+            </script>
+        </head>
+        <body>
+            <p>Redirecting to dashboard... <a href="<?php echo htmlspecialchars($target); ?>">Click here to continue</a></p>
+        </body>
+        </html>
+<?php
+        exit;
     } else {
 ?>
         <script type="text/javascript">
@@ -118,4 +125,3 @@ if (isset($_POST['btnlogin'])) {
 if ($db) {
     @$db->close();
 }
-?>

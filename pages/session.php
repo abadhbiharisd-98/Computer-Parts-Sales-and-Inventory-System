@@ -1,6 +1,19 @@
 <?php
-// Start session safely if not already active
+// Set universal cookie params before starting session
 if (session_status() === PHP_SESSION_NONE) {
+    $is_https = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ||
+                (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    
+    $cookie_params = [
+        'lifetime' => 86400 * 30, // 30 days
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ];
+    if ($is_https) {
+        $cookie_params['secure'] = true;
+    }
+    session_set_cookie_params($cookie_params);
     session_start();
 }
 
@@ -14,6 +27,7 @@ function confirm_logged_in(): void {
     if (!logged_in()) {
         if (!headers_sent()) {
             header("Location: login.php");
+            exit;
         }
 ?>
         <script type="text/javascript">
@@ -27,4 +41,3 @@ function confirm_logged_in(): void {
         exit;
     }
 }
-?>
