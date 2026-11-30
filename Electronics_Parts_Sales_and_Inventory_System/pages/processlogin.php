@@ -42,8 +42,9 @@ if (isset($_POST['btnlogin'])) {
 
     $esc_user = mysqli_real_escape_string($db, $users);
     $esc_pass = mysqli_real_escape_string($db, $h_upass);
+    $esc_raw_pass = mysqli_real_escape_string($db, $upass);
 
-    // Robust query with LEFT JOIN and COALESCE defaults so missing foreign records never cause login errors
+    // Robust query with LEFT JOIN and COALESCE defaults; supports both SHA1 and plain-text passwords & case-insensitive usernames
     $sql = "SELECT u.ID,
                    COALESCE(e.FIRST_NAME, 'Admin') AS FIRST_NAME,
                    COALESCE(e.LAST_NAME, 'User') AS LAST_NAME,
@@ -59,7 +60,8 @@ if (isset($_POST['btnlogin'])) {
             LEFT JOIN `location` l ON e.LOCATION_ID = l.LOCATION_ID
             LEFT JOIN `job` j ON e.JOB_ID = j.JOB_ID
             LEFT JOIN `type` t ON t.TYPE_ID = u.TYPE_ID
-            WHERE u.`USERNAME` = '{$esc_user}' AND u.`PASSWORD` = '{$esc_pass}'";
+            WHERE LOWER(u.`USERNAME`) = LOWER('{$esc_user}') 
+              AND (u.`PASSWORD` = '{$esc_pass}' OR u.`PASSWORD` = '{$esc_raw_pass}')";
 
     $result = @mysqli_query($db, $sql);
 
@@ -70,7 +72,7 @@ if (isset($_POST['btnlogin'])) {
     }
 
     // Special auto-recovery for default admin login
-    if ((!$result || ($result instanceof mysqli_result && $result->num_rows === 0)) && $users === 'admin' && $upass === 'admin') {
+    if ((!$result || ($result instanceof mysqli_result && $result->num_rows === 0)) && strtolower($users) === 'admin' && $upass === 'admin') {
         AivenDatabaseManager::autoProvisionDatabase($db);
         $result = @mysqli_query($db, $sql);
     }
@@ -125,3 +127,4 @@ if (isset($_POST['btnlogin'])) {
 if ($db) {
     @$db->close();
 }
+?>

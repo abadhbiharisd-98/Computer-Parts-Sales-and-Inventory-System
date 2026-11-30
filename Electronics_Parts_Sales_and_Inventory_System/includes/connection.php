@@ -28,14 +28,14 @@ class AivenDatabaseManager {
             $this->port = isset($parsed['port']) ? (int)$parsed['port'] : 3306;
             $this->username = $parsed['user'] ?? 'root';
             $this->password = $parsed['pass'] ?? '';
-            $this->database = isset($parsed['path']) ? ltrim($parsed['path'], '/') : 'prince';
+            $this->database = isset($parsed['path']) ? ltrim($parsed['path'], '/') : 'defaultdb';
             $this->use_ssl = true;
         } else {
             $this->server = getenv('DB_SERVER') ?: (getenv('DB_HOST') ?: '127.0.0.1');
             $this->port = (int)(getenv('DB_PORT') ?: 3306);
             $this->username = getenv('DB_USERNAME') ?: (getenv('DB_USER') ?: 'root');
             $this->password = getenv('DB_PASSWORD') !== false ? (string)getenv('DB_PASSWORD') : (getenv('DB_PASS') !== false ? (string)getenv('DB_PASS') : '');
-            $this->database = getenv('DB_NAME') ?: (getenv('DB_DATABASE') ?: 'prince');
+            $this->database = getenv('DB_NAME') ?: (getenv('DB_DATABASE') ?: 'defaultdb');
             
             $ssl_env = getenv('DB_SSL') ?: (getenv('MYSQL_SSL') ?: '');
             if ($ssl_env !== '') {
@@ -119,15 +119,15 @@ class AivenDatabaseManager {
         if (!$connected && $this->server !== '127.0.0.1' && $this->server !== 'localhost') {
             $local_db = mysqli_init();
             if ($local_db) {
-                $local_conn = @mysqli_real_connect($local_db, '127.0.0.1', 'root', '', 'prince', 3306);
+                $local_conn = @mysqli_real_connect($local_db, '127.0.0.1', 'root', '', 'defaultdb', 3306);
                 if (!$local_conn) {
-                    $local_conn = @mysqli_real_connect($local_db, 'localhost', 'root', '', 'prince', 3306);
+                    $local_conn = @mysqli_real_connect($local_db, 'localhost', 'root', '', 'defaultdb', 3306);
                 }
                 if ($local_conn) {
                     $db = $local_db;
                     $connected = true;
                     $this->server = '127.0.0.1';
-                    $this->database = 'prince';
+                    $this->database = 'defaultdb';
                 }
             }
         }
@@ -137,9 +137,10 @@ class AivenDatabaseManager {
             $this->connection = $db;
             $this->error = null;
 
-            // Auto-check: if users table doesn't exist, auto-provision database schema immediately
+            // Auto-check: verify required tables exist
             $chk = @mysqli_query($db, "SHOW TABLES LIKE 'users'");
-            if (!$chk || mysqli_num_rows($chk) === 0) {
+            $chk_emp = @mysqli_query($db, "SHOW TABLES LIKE 'employee'");
+            if (!$chk || mysqli_num_rows($chk) === 0 || !$chk_emp || mysqli_num_rows($chk_emp) === 0) {
                 self::autoProvisionDatabase($db);
             }
 
@@ -152,60 +153,46 @@ class AivenDatabaseManager {
     }
 
     /**
-     * Automatic Schema Provisioning and Data Seeding
+     * Automatic Schema Provisioning and Data Seeding with Aiven MySQL 8.x compatibility
      */
     public static function autoProvisionDatabase(mysqli $db): bool {
-        @mysqli_query($db, "SET FOREIGN_KEY_CHECKS=0;");
-        @mysqli_query($db, "SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';");
+        // Crucial for Aiven Cloud MySQL: disable sql_require_primary_key requirement
+        @mysqli_query($db, "SET SESSION sql_require_primary_key = 0;");
+        @mysqli_query($db, "SET FOREIGN_KEY_CHECKS = 0;");
+        @mysqli_query($db, "SET SQL_MODE = 'NO_AUTO_VALUE_ON_ZERO';");
 
-        $sql_paths = [
-            __DIR__ . '/../prince.sql',
-            __DIR__ . '/prince.sql',
-            __DIR__ . '/../../prince.sql',
-            __DIR__ . '/../Electronics_Parts_Sales_and_Inventory_System/prince.sql',
-            '/var/www/html/prince.sql'
+        // Schema creation with embedded primary keys
+        $tables = [
+            "CREATE TABLE IF NOT EXISTS `category` (`CATEGORY_ID` int(11) NOT NULL AUTO_INCREMENT, `CNAME` varchar(50) DEFAULT NULL, PRIMARY KEY (`CATEGORY_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `customer` (`CUST_ID` int(11) NOT NULL AUTO_INCREMENT, `FIRST_NAME` varchar(50) DEFAULT NULL, `LAST_NAME` varchar(50) DEFAULT NULL, `PHONE_NUMBER` varchar(11) DEFAULT NULL, PRIMARY KEY (`CUST_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `employee` (`EMPLOYEE_ID` int(11) NOT NULL AUTO_INCREMENT, `FIRST_NAME` varchar(50) DEFAULT NULL, `LAST_NAME` varchar(50) DEFAULT NULL, `GENDER` varchar(50) DEFAULT NULL, `EMAIL` varchar(100) DEFAULT NULL, `PHONE_NUMBER` varchar(11) DEFAULT NULL, `JOB_ID` int(11) DEFAULT NULL, `HIRED_DATE` varchar(50) NOT NULL, `LOCATION_ID` int(11) DEFAULT NULL, PRIMARY KEY (`EMPLOYEE_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `job` (`JOB_ID` int(11) NOT NULL, `JOB_TITLE` varchar(50) DEFAULT NULL, PRIMARY KEY (`JOB_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `location` (`LOCATION_ID` int(11) NOT NULL AUTO_INCREMENT, `PROVINCE` varchar(100) DEFAULT NULL, `CITY` varchar(100) DEFAULT NULL, PRIMARY KEY (`LOCATION_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `manager` (`FIRST_NAME` varchar(50) DEFAULT NULL, `LAST_NAME` varchar(50) DEFAULT NULL, `LOCATION_ID` int(11) NOT NULL, `EMAIL` varchar(50) DEFAULT NULL, `PHONE_NUMBER` varchar(11) NOT NULL, PRIMARY KEY (`PHONE_NUMBER`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `product` (`PRODUCT_ID` int(11) NOT NULL AUTO_INCREMENT, `PRODUCT_CODE` varchar(20) NOT NULL, `NAME` varchar(50) DEFAULT NULL, `DESCRIPTION` varchar(250) NOT NULL, `QTY_STOCK` int(11) DEFAULT NULL, `ON_HAND` int(11) NOT NULL, `PRICE` int(11) DEFAULT NULL, `CATEGORY_ID` int(11) DEFAULT NULL, `SUPPLIER_ID` int(11) DEFAULT NULL, `DATE_STOCK_IN` varchar(50) NOT NULL, PRIMARY KEY (`PRODUCT_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `supplier` (`SUPPLIER_ID` int(11) NOT NULL AUTO_INCREMENT, `COMPANY_NAME` varchar(50) DEFAULT NULL, `LOCATION_ID` int(11) NOT NULL, `PHONE_NUMBER` varchar(11) DEFAULT NULL, PRIMARY KEY (`SUPPLIER_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `transaction` (`TRANS_ID` int(11) NOT NULL AUTO_INCREMENT, `CUST_ID` int(11) DEFAULT NULL, `NUMOFITEMS` varchar(250) NOT NULL, `SUBTOTAL` varchar(50) NOT NULL, `LESSVAT` varchar(50) NOT NULL, `NETVAT` varchar(50) NOT NULL, `ADDVAT` varchar(50) NOT NULL, `GRANDTOTAL` varchar(250) NOT NULL, `CASH` varchar(250) NOT NULL, `DATE` varchar(50) NOT NULL, `TRANS_D_ID` varchar(250) DEFAULT NULL, PRIMARY KEY (`TRANS_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `transaction_details` (`ID` int(11) NOT NULL AUTO_INCREMENT, `TRANS_D_ID` varchar(250) NOT NULL, `PRODUCTS` varchar(250) NOT NULL, `QTY` varchar(250) NOT NULL, `PRICE` varchar(250) NOT NULL, `EMPLOYEE` varchar(250) NOT NULL, `ROLE` varchar(250) NOT NULL, PRIMARY KEY (`ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `type` (`TYPE_ID` int(11) NOT NULL, `TYPE` varchar(50) DEFAULT NULL, PRIMARY KEY (`TYPE_ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;",
+            "CREATE TABLE IF NOT EXISTS `users` (`ID` int(11) NOT NULL AUTO_INCREMENT, `EMPLOYEE_ID` int(11) DEFAULT NULL, `USERNAME` varchar(50) DEFAULT NULL, `PASSWORD` varchar(50) DEFAULT NULL, `TYPE_ID` int(11) DEFAULT NULL, PRIMARY KEY (`ID`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;"
         ];
 
-        $sql_file = null;
-        foreach ($sql_paths as $p) {
-            if (file_exists($p)) {
-                $sql_file = $p;
-                break;
-            }
+        foreach ($tables as $t_sql) {
+            @mysqli_query($db, $t_sql);
         }
 
-        if ($sql_file && file_exists($sql_file)) {
-            $content = file_get_contents($sql_file);
-            $lines = explode("\n", $content);
-            $clean_sql = '';
-            foreach ($lines as $line) {
-                $trimmed = trim($line);
-                if (empty($trimmed) || str_starts_with($trimmed, '--') || str_starts_with($trimmed, '#') || str_starts_with($trimmed, '/*')) {
-                    continue;
-                }
-                $clean_sql .= $line . "\n";
-            }
-            $queries = preg_split('/;\s*[\r\n]+/', $clean_sql);
-            foreach ($queries as $q) {
-                $q = trim($q);
-                if (!empty($q)) {
-                    @mysqli_query($db, $q);
-                }
-            }
-        }
-
-        // Guaranteed essential seed records so login always succeeds
+        // Essential seed data
         $admin_hash = sha1('admin');
         $test_hash = sha1('test');
         @mysqli_query($db, "INSERT INTO `type` (`TYPE_ID`, `TYPE`) VALUES (1, 'Admin'), (2, 'User') ON DUPLICATE KEY UPDATE `TYPE`=VALUES(`TYPE`);");
-        @mysqli_query($db, "INSERT INTO `location` (`LOCATION_ID`, `PROVINCE`, `CITY`) VALUES (111, 'NCR', 'Quezon City'), (112, 'Cavite', 'Bacoor') ON DUPLICATE KEY UPDATE `CITY`=VALUES(`CITY`);");
         @mysqli_query($db, "INSERT INTO `job` (`JOB_ID`, `JOB_TITLE`) VALUES (1, 'Manager'), (2, 'Cashier') ON DUPLICATE KEY UPDATE `JOB_TITLE`=VALUES(`JOB_TITLE`);");
-        @mysqli_query($db, "INSERT INTO `employee` (`EMPLOYEE_ID`, `FIRST_NAME`, `LAST_NAME`, `GENDER`, `EMAIL`, `PHONE_NUMBER`, `JOB_ID`, `HIRED_DATE`, `LOCATION_ID`) VALUES (1, 'Admin', 'User', 'Male', 'admin@example.com', '09123456789', 1, '2020-01-01', 111) ON DUPLICATE KEY UPDATE `FIRST_NAME`=VALUES(`FIRST_NAME`);");
-        @mysqli_query($db, "INSERT INTO `employee` (`EMPLOYEE_ID`, `FIRST_NAME`, `LAST_NAME`, `GENDER`, `EMAIL`, `PHONE_NUMBER`, `JOB_ID`, `HIRED_DATE`, `LOCATION_ID`) VALUES (2, 'Test', 'User', 'Male', 'test@example.com', '09123456788', 2, '2020-01-01', 112) ON DUPLICATE KEY UPDATE `FIRST_NAME`=VALUES(`FIRST_NAME`);");
-        @mysqli_query($db, "INSERT INTO `users` (`ID`, `EMPLOYEE_ID`, `USERNAME`, `PASSWORD`, `TYPE_ID`) VALUES (1, 1, 'admin', '{$admin_hash}', 1) ON DUPLICATE KEY UPDATE `PASSWORD`=VALUES(`PASSWORD`);");
-        @mysqli_query($db, "INSERT INTO `users` (`ID`, `EMPLOYEE_ID`, `USERNAME`, `PASSWORD`, `TYPE_ID`) VALUES (7, 2, 'test', '{$test_hash}', 2) ON DUPLICATE KEY UPDATE `PASSWORD`=VALUES(`PASSWORD`);");
+        @mysqli_query($db, "INSERT INTO `location` (`LOCATION_ID`, `PROVINCE`, `CITY`) VALUES (111, 'NCR', 'Quezon City'), (112, 'Cavite', 'Bacoor') ON DUPLICATE KEY UPDATE `CITY`=VALUES(`CITY`);");
+        @mysqli_query($db, "INSERT INTO `employee` (`EMPLOYEE_ID`, `FIRST_NAME`, `LAST_NAME`, `GENDER`, `EMAIL`, `PHONE_NUMBER`, `JOB_ID`, `HIRED_DATE`, `LOCATION_ID`) VALUES (1, 'Admin', 'User', 'Male', 'admin@inventory.com', '09124033805', 1, '2020-01-01', 111) ON DUPLICATE KEY UPDATE `FIRST_NAME`=VALUES(`FIRST_NAME`);");
+        @mysqli_query($db, "INSERT INTO `employee` (`EMPLOYEE_ID`, `FIRST_NAME`, `LAST_NAME`, `GENDER`, `EMAIL`, `PHONE_NUMBER`, `JOB_ID`, `HIRED_DATE`, `LOCATION_ID`) VALUES (2, 'Test', 'User', 'Male', 'test@inventory.com', '09091245761', 2, '2019-01-28', 112) ON DUPLICATE KEY UPDATE `FIRST_NAME`=VALUES(`FIRST_NAME`);");
+        @mysqli_query($db, "INSERT INTO `users` (`ID`, `EMPLOYEE_ID`, `USERNAME`, `PASSWORD`, `TYPE_ID`) VALUES (1, 1, 'admin', '{$admin_hash}', 1) ON DUPLICATE KEY UPDATE `PASSWORD`=VALUES(`PASSWORD`), `TYPE_ID`=1;");
+        @mysqli_query($db, "INSERT INTO `users` (`ID`, `EMPLOYEE_ID`, `USERNAME`, `PASSWORD`, `TYPE_ID`) VALUES (7, 2, 'test', '{$test_hash}', 2) ON DUPLICATE KEY UPDATE `PASSWORD`=VALUES(`PASSWORD`), `TYPE_ID`=2;");
 
-        @mysqli_query($db, "SET FOREIGN_KEY_CHECKS=1;");
+        @mysqli_query($db, "SET FOREIGN_KEY_CHECKS = 1;");
         return true;
     }
 
@@ -225,29 +212,6 @@ class AivenDatabaseManager {
 global $db, $dbManager;
 $dbManager = new AivenDatabaseManager();
 $db = $dbManager->connection;
-
-// If connection failed, provide graceful guidance and link to Database Setup
-if (!$db) {
-    $err_msg = htmlspecialchars($dbManager->error ?? 'Unknown connection error');
-    if (php_sapi_name() !== 'cli') {
-        echo "<!DOCTYPE html><html><head><title>Database Connection Notice</title>";
-        echo "<link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css'>";
-        echo "</head><body class='bg-light'><div class='container mt-5'><div class='card shadow-sm border-warning'>";
-        echo "<div class='card-header bg-warning text-dark'><h4 class='mb-0'>Database Connection Notice</h4></div>";
-        echo "<div class='card-body'>";
-        echo "<p class='lead'>Connecting to MySQL database...</p>";
-        echo "<div class='alert alert-info'><strong>Notice:</strong> {$err_msg}</div>";
-        echo "<p>Please ensure your database settings are configured:</p>";
-        echo "<ul><li><code>DB_SERVER</code>: " . htmlspecialchars($dbManager->server) . "</li>";
-        echo "<li><code>DB_PORT</code>: " . htmlspecialchars((string)$dbManager->port) . "</li>";
-        echo "<li><code>DB_NAME</code>: " . htmlspecialchars($dbManager->database) . "</li>";
-        echo "<li><code>DB_USERNAME</code>: " . htmlspecialchars($dbManager->username) . "</li>";
-        echo "<li><code>DB_SSL</code>: " . ($dbManager->use_ssl ? 'Enabled' : 'Disabled') . "</li></ul>";
-        echo "<a href='/db_setup.php' class='btn btn-primary'>Open Database Setup Tool</a>";
-        echo "</div></div></div></body></html>";
-        exit;
-    }
-}
 
 /**
  * Helper function for safe queries with null checks
