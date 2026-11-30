@@ -33,18 +33,20 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <meta name="description" content="">
+  <meta name="description" content="Computer Parts Sales & Inventory System">
   <meta name="author" content="">
 
   <title>Sales and Inventory System</title>
-  <link rel="icon" href="https://www.freeiconspng.com/uploads/sales-icon-7.png">
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/900/900782.png">
 
   <!-- Custom fonts for this template-->
   <link href="../vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css">
-  <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Custom styles for this template-->
   <link href="../css/sb-admin-2.min.css" rel="stylesheet">
+  <!-- Custom Modern Tech Theme -->
+  <link href="../css/custom-theme.css" rel="stylesheet">
 
   <!-- Custom styles for this page -->
   <link href="../vendor/datatables/dataTables.bootstrap4.min.css" rel="stylesheet">
@@ -56,76 +58,117 @@
   <div id="wrapper">
 
     <!-- Sidebar -->
-    <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+    <ul class="navbar-nav sidebar sidebar-dark accordion" id="accordionSidebar">
 
       <!-- Sidebar - Brand -->
       <a class="sidebar-brand d-flex align-items-center justify-content-center" href="index.php">
-        <div class="sidebar-brand-icon rotate-n-15">
-          <i class="fas fa-laugh-wink"></i>
+        <div class="sidebar-brand-icon">
+          <i class="fas fa-microchip text-info fa-2x"></i>
         </div>
-        <div class="sidebar-brand-text mx-3">Sales and Inventory System</div>
+        <div class="sidebar-brand-text mx-2">
+          <span>TECH PARTS</span>
+          <small class="d-block text-gray-400 font-weight-normal" style="font-size: 0.65rem; letter-spacing: 1px;">SALES &amp; INVENTORY</small>
+        </div>
       </a>
 
       <!-- Divider -->
-      <hr class="sidebar-divider my-0">
-
-      <!-- Nav Item - Dashboard -->
-      <li class="nav-item">
-        <a class="nav-link" href="index.php">
-          <i class="fas fa-fw fa-home"></i>
-          <span>Home</span></a>
-      </li>
-      <!-- Divider -->
-      <hr class="sidebar-divider">
+      <hr class="sidebar-divider my-2" style="border-top: 1px solid rgba(255,255,255,0.08);">
 
       <!-- Heading -->
       <div class="sidebar-heading">
-        Tables
+        Core Operations
       </div>
-      <!-- Tables Buttons -->
-      <li class="nav-item">
-        <a class="nav-link" href="customer.php">
-          <i class="fas fa-fw fa-user"></i>
-          <span>Customer</span></a>
+
+      <!-- Nav Item - Dashboard -->
+      <li class="nav-item nav-section-home">
+        <a class="nav-link" href="index.php">
+          <i class="fas fa-fw fa-tachometer-alt"></i>
+          <span>Dashboard</span>
+        </a>
       </li>
 
-      <li class="nav-item">
-        <a class="nav-link" href="employee.php">
-          <i class="fas fa-fw fa-user"></i>
-          <span>Employee</span></a>
+      <!-- Nav Item - POS -->
+      <li class="nav-item nav-section-pos">
+        <a class="nav-link" href="pos.php">
+          <i class="fas fa-fw fa-cash-register"></i>
+          <span>Point of Sale (POS)</span>
+        </a>
       </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" href="product.php">
-          <i class="fas fa-fw fa-table"></i>
-          <span>Product</span></a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" href="inventory.php">
-          <i class="fas fa-fw fa-archive"></i>
-          <span>Inventory</span></a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" href="transaction.php">
-          <i class="fas fa-fw fa-retweet"></i>
-          <span>Transaction</span></a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" href="supplier.php">
-          <i class="fas fa-fw fa-cogs"></i>
-          <span>Supplier</span></a>
-      </li>
-      
-      <li class="nav-item">
-        <a class="nav-link" href="user.php">
-          <i class="fas fa-fw fa-users"></i>
-          <span>Accounts</span></a>
-      </li>
+
       <!-- Divider -->
-      <hr class="sidebar-divider d-none d-md-block">
+      <hr class="sidebar-divider my-2" style="border-top: 1px solid rgba(255,255,255,0.08);">
+
+      <!-- Heading -->
+      <div class="sidebar-heading">
+        Inventory &amp; Store
+      </div>
+
+      <!-- Nav Item - Products -->
+      <li class="nav-item nav-section-product">
+        <a class="nav-link" href="product.php">
+          <i class="fas fa-fw fa-microchip"></i>
+          <span>Parts &amp; Products</span>
+        </a>
+      </li>
+      
+      <!-- Nav Item - Inventory -->
+      <li class="nav-item nav-section-inventory">
+        <a class="nav-link" href="inventory.php">
+          <i class="fas fa-fw fa-boxes"></i>
+          <span>Stock Inventory</span>
+        </a>
+      </li>
+      
+      <!-- Nav Item - Transactions -->
+      <li class="nav-item nav-section-transaction">
+        <a class="nav-link" href="transaction.php">
+          <i class="fas fa-fw fa-file-invoice-dollar"></i>
+          <span>Sales Transactions</span>
+        </a>
+      </li>
+      
+      <!-- Nav Item - Suppliers -->
+      <li class="nav-item nav-section-supplier">
+        <a class="nav-link" href="supplier.php">
+          <i class="fas fa-fw fa-truck-loading"></i>
+          <span>Suppliers &amp; Vendors</span>
+        </a>
+      </li>
+
+      <!-- Divider -->
+      <hr class="sidebar-divider my-2" style="border-top: 1px solid rgba(255,255,255,0.08);">
+
+      <!-- Heading -->
+      <div class="sidebar-heading">
+        People &amp; Security
+      </div>
+
+      <!-- Nav Item - Customers -->
+      <li class="nav-item nav-section-customer">
+        <a class="nav-link" href="customer.php">
+          <i class="fas fa-fw fa-user-friends"></i>
+          <span>Customers</span>
+        </a>
+      </li>
+
+      <!-- Nav Item - Employees -->
+      <li class="nav-item nav-section-employee">
+        <a class="nav-link" href="employee.php">
+          <i class="fas fa-fw fa-id-badge"></i>
+          <span>Employees / Staff</span>
+        </a>
+      </li>
+      
+      <!-- Nav Item - Accounts -->
+      <li class="nav-item nav-section-accounts">
+        <a class="nav-link" href="user.php">
+          <i class="fas fa-fw fa-user-shield"></i>
+          <span>Admin Accounts</span>
+        </a>
+      </li>
+
+      <!-- Divider -->
+      <hr class="sidebar-divider d-none d-md-block my-3" style="border-top: 1px solid rgba(255,255,255,0.08);">
 
       <!-- Sidebar Toggler (Sidebar) -->
       <div class="text-center d-none d-md-inline">
